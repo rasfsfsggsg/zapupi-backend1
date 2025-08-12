@@ -1,15 +1,29 @@
-cat > server.js << 'EOF'
+import dotenv from "dotenv";
+dotenv.config();
 import express from "express";
 import fetch from "node-fetch";
 
+
+
 const app = express();
+
+// Middleware
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-const TOKEN_KEY = process.env.TOKEN_KEY; // Railway Env Var
-const SECRET_KEY = process.env.SECRET_KEY;
+// Environment variables (for Railway and Local testing)
+const TOKEN_KEY = process.env.TOKEN_KEY || "your_token_here";
+const SECRET_KEY = process.env.SECRET_KEY || "your_secret_here";
 
+// Debug: Print environment variables (only for local dev, remove in production)
+console.log("TOKEN_KEY:", TOKEN_KEY);
+console.log("SECRET_KEY:", SECRET_KEY);
+
+// Create Order API
 app.post("/create-order", async (req, res) => {
+  console.log("✅ /create-order hit हुआ");
+  console.log("Request Body:", req.body);
+
   try {
     const body = new URLSearchParams({
       token_key: TOKEN_KEY,
@@ -27,14 +41,22 @@ app.post("/create-order", async (req, res) => {
       body,
     });
 
+    console.log("✅ ZapUPI API response status:", r.status);
     const data = await r.json();
-    res.json(data);
+    console.log("✅ ZapUPI API response data:", data);
+
+    return res.json(data);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("❌ Error in /create-order:", err.message);
+    return res.status(500).json({ error: err.message });
   }
 });
 
+// Order Status API
 app.post("/order-status", async (req, res) => {
+  console.log("✅ /order-status hit हुआ");
+  console.log("Request Body:", req.body);
+
   try {
     const body = new URLSearchParams({
       token_key: TOKEN_KEY,
@@ -48,12 +70,24 @@ app.post("/order-status", async (req, res) => {
       body,
     });
 
+    console.log("✅ ZapUPI API response status:", r.status);
     const data = await r.json();
-    res.json(data);
+    console.log("✅ ZapUPI API response data:", data);
+
+    return res.json(data);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("❌ Error in /order-status:", err.message);
+    return res.status(500).json({ error: err.message });
   }
 });
 
-app.listen(3000, () => console.log("Server running"));
-EOF
+// Root test route
+app.get("/", (req, res) => {
+  res.send("Server is running ✅");
+});
+
+// Start server
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
+});
